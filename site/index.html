@@ -191,6 +191,11 @@ chart.setAttribute('aria-label',key+' closing prices. Use arrow keys to inspect.
 const list=document.querySelector('main')
 const load=file=>fetch(file,{cache:'no-cache'}).then(r=>r.json())
 Promise.all([load('prices.json'),load('brief.json').catch(()=>({})),load('market.json').catch(()=>({}))]).then(([stocks,briefs,market])=>{
+ if(market.source==='Yahoo Finance'){
+  const link=document.querySelector('footer a')
+  link.href='https://finance.yahoo.com/quote/%5EGSPC/'
+  link.textContent='S&P 500 · Yahoo Finance ↗'
+ }
  list.replaceChildren()
  calendar(stocks,market)
  for(const [key,stock] of Object.entries(stocks)){
