@@ -6,7 +6,7 @@
 header{border-bottom:1px solid var(--line)}nav,main,footer{max-width:1130px;margin:auto;padding:0 5%}nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}nav{height:78px}b{font-size:22px;letter-spacing:-1px}svg{vertical-align:middle}small,footer,p{color:#a5b1b6;font-size:13px}small{display:block}nav small:before{content:'●';color:var(--lime);margin-right:9px}main{padding-top:40px}h1{font-size:clamp(27px,4vw,39px);letter-spacing:-1.4px;margin:10px 0}label{font:bold 12px monospace;color:var(--lime);letter-spacing:1.6px}
 button{background:#192125;color:inherit;font:inherit;border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer}
 article{background:#12191d;border:1px solid var(--line);border-radius:18px;padding:26px;margin-top:20px}strong{font-size:45px;letter-spacing:-2px}.delta{display:inline-block;margin-left:14px;font-weight:bold}.buttons{display:flex;gap:3px}button{background:transparent;border:0;color:#adb9bd;font-size:13px;font-weight:bold}button:hover{background:#243033}button[aria-pressed=true]{background:var(--lime);color:#131f18}
-canvas{width:100%;height:300px;display:block;touch-action:pan-y}.tip{height:21px;font:13px monospace;color:var(--lime);margin-top:12px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;border-top:1px solid var(--line);padding-top:22px;margin-top:12px}.stats b{display:block;margin-top:8px;font-size:23px;letter-spacing:-.6px}footer{margin:24px auto 40px;flex-wrap:wrap}a{color:#b7c7cc;text-underline-offset:4px}
+canvas{width:100%;height:300px;display:block;touch-action:pan-y}.tip{height:21px;font:13px monospace;color:var(--lime);margin-top:12px}.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;border-top:1px solid var(--line);padding-top:22px;margin-top:12px}.stats b{display:block;margin-top:8px;font-size:23px;letter-spacing:-.6px}footer{margin:24px auto 40px;flex-wrap:wrap}a{color:#b7c7cc;text-underline-offset:4px}
 @media(max-width:740px){article{padding:16px}.row{flex-wrap:wrap}.stats{grid-template-columns:1fr 1fr}.buttons{width:100%;justify-content:space-between}button{padding:10px}canvas{height:245px}nav{height:65px}main{padding-top:26px}strong{font-size:36px}.delta{font-size:13px}nav small{font-size:11px}}
 .brief h2{letter-spacing:-.6px;margin:0;font-size:23px}.brief p{color:#dae0e2;font-size:16px;line-height:1.7;max-width:86ch;margin:18px 0}
 summary{color:var(--lime);cursor:pointer;font-size:14px}.links a{display:block;line-height:1.5;text-decoration:none;color:#ecf1ee;border-top:1px solid var(--line);margin-top:15px;padding-top:13px}.links a:hover{text-decoration:underline}.links small{margin-bottom:5px}
@@ -29,6 +29,7 @@ summary{color:var(--lime);cursor:pointer;font-size:14px}.links a{display:block;l
 .tools{margin-top:18px;flex-wrap:wrap}.legend{color:var(--lime);font-size:14px}.legend span{color:#83bfff;margin-left:14px}
 .tip{height:auto;min-height:22px;line-height:1.5}
 @media(max-width:740px){.events{grid-template-columns:1fr 1fr;gap:12px;font-size:13px}.titles{display:none}.events div:before{display:block;content:attr(data-title);color:#a5b1b6;font-size:12px;margin-bottom:5px}.events a{font-size:18px}.metrics{grid-template-columns:1fr 1fr}.events small{font-size:11px}.calendar h2{font-size:20px}.metrics dd{font-size:15px}}
+@media(max-width:740px){.buttons button{padding:10px 0;flex:1}.stats>div:first-child{grid-column:1/-1}}
 </style><link rel="stylesheet" href="assistant.css"><link rel="stylesheet" href="overview.css"></head>
 <body><header><nav><b><svg width="33" height="30" viewBox="0 0 33 30" aria-hidden="true"><path d="M3 25V15M12 25V4M21 25V10" stroke="#bafa80" stroke-width="6"/></svg>Closebook</b><small>Daily market close</small></nav></header>
 <main><p role="status">Loading prices…</p></main>
@@ -92,7 +93,7 @@ function calendar(stocks,market){
 function mount(root,key,stock,briefs,market){
 
 const $=id=>root.querySelector("."+id),chart=$('chart'),ctx=chart.getContext('2d')
-const periods=['1W','1M','3M','6M','YTD','1Y']
+const periods=['1D','1W','1M','3M','6M','YTD','1Y']
 const toggle=$('switch input'), indexPrices=market.index||{}
 const metrics=market.stocks?.[key]?.metrics||{}
 for(const [label,value] of Object.entries(metrics)){
@@ -112,6 +113,7 @@ let comparing=false
 toggle.onchange=render
 let prices,end,price,range='1M',series=[],index=-1
 function start(key){
+ if(key==='1D')return prices.at(-2)[0]
  const d=date(end),day=d.getUTCDate()
  if(key==='YTD')d.setUTCMonth(0,0)
  else if(key==='1W')d.setUTCDate(day-7)
@@ -151,22 +153,29 @@ function render(){
  $('source').href='https://stockanalysis.com/stocks/'+key.toLowerCase()+'/history/'
  $('quote').textContent=money(price)
  $('delta').textContent=change(range)+'  ·  '+range;$('delta').style.color=color(change(range))
- $('stats').innerHTML=['1W','1M','YTD','1Y'].map((k,i)=>'<div><small>'+['Past week','Past month','Year to date','Past year'][i]+'</small><b style="color:'+color(change(k))+'">'+change(k)+'</b></div>').join('')
+ $('stats').innerHTML=['1D','1W','1M','YTD','1Y'].map((k,i)=>'<div><small>'+['Daily','Past week','Past month','Year to date','Past year'][i]+'</small><b style="color:'+color(change(k))+'">'+change(k)+'</b></div>').join('')
  for(const b of $('buttons').children)b.setAttribute('aria-pressed',b.textContent===range)
  const cutoff=start(range)
  series=prices.slice(Math.max(0,prices.findLastIndex(r=>r[0]<=cutoff)))
- const paired=series.filter(([day])=>indexPrices[day]>0)
- comparing=toggle.checked&&paired.length>1
+ const daily=range==='1D'
+ const reference=daily?{...indexPrices,...stock.benchmark}:indexPrices
+ if(daily)series=[prices.at(-2),...Object.entries(stock.session||{}),prices.at(-1)]
+ const paired=series.filter(([day])=>reference[day]>0)
+ comparing=toggle.checked&&paired.length>1&&(!daily||(reference[cutoff]>0&&reference[end]>0))
  const legend=$('legend')
  legend.replaceChildren()
  if(comparing){
   const [firstDay,first]=paired[0]
-  series=paired.map(([day,v])=>[day,(v/first-1)*100,(indexPrices[day]/indexPrices[firstDay]-1)*100])
+  series=paired.map(([day,v])=>[day,(v/first-1)*100,(reference[day]/reference[firstDay]-1)*100])
   const benchmark=document.createElement('span')
   benchmark.textContent='S&P 500  '+pct(series.at(-1)[2])
   legend.append(key+'  '+pct(series.at(-1)[1]),benchmark)
  }else if(toggle.checked)legend.textContent='No matching index data · Showing stock price'
  index=-1;draw()
+}
+function pointLabel(day){
+ if(range!=='1D')return fmt(day)
+ return day.includes(':')?day:day===end?'Close':'Prior'
 }
 function draw(){
  if(!series.length)return
@@ -177,7 +186,7 @@ function draw(){
  ctx.font='12px Arial';ctx.fillStyle='#93a4ab'
  for(let i=0;i<=4;i++){let Y=10+H*i/4;ctx.fillText(comparing?(hi-(hi-lo)*i/4).toFixed(2)+'%':money(hi-(hi-lo)*i/4),W+9,Y+4);ctx.fillStyle='#273237';ctx.fillRect(5,Y,W-5,1);ctx.fillStyle='#93a4ab'}
  const ticks=Math.min(n,w<500?2:4)
- for(let j=0;j<=ticks;j++){let i=Math.round(n*j/(ticks||1));ctx.fillText(fmt(series[i][0]).split(',')[0],Math.max(1,x(i)-21),h-5)}
+ for(let j=0;j<=ticks;j++){let i=Math.round(n*j/(ticks||1));ctx.fillText(pointLabel(series[i][0]).split(',')[0],Math.max(1,x(i)-21),h-5)}
  const line=new Path2D();values.forEach((v,i)=>line.lineTo(x(i),y(v)))
  ctx.strokeStyle='#bafa80';ctx.lineWidth=2;ctx.stroke(line)
  let gradient=ctx.createLinearGradient(0,0,0,H+10);gradient.addColorStop(0,'#adf77842');gradient.addColorStop(1,'#adf77800')
@@ -189,7 +198,7 @@ function draw(){
  let i=index<0?n:index
  if(index>=0){ctx.fillStyle='#87938a';ctx.fillRect(x(i),10,1,H)}
  ctx.beginPath();ctx.arc(x(i),y(values[i]),4,0,7);ctx.fillStyle='#bafa80';ctx.fill()
- $('tip').textContent=index<0?fmt(series[0][0])+' – '+fmt(end):fmt(series[i][0])+'   '+(comparing?key+' '+pct(values[i])+' · S&P 500 '+pct(series[i][2]):money(values[i]))
+ $('tip').textContent=index<0?(range==='1D'?(series.length>2?fmt(end)+' · 5 min ET · Yahoo Finance':'Close to close · '+fmt(end)):fmt(series[0][0])+' – '+fmt(series.at(-1)[0])):pointLabel(series[i][0])+'   '+(comparing?key+' '+pct(values[i])+' · S&P 500 '+pct(series[i][2]):money(values[i]))
 }
 chart.onpointermove=chart.onpointerdown=e=>{index=Math.max(0,Math.min(series.length-1,Math.round((e.offsetX-6)/(chart.clientWidth-74)*(series.length-1))));draw()}
 chart.onpointerleave=()=>{index=-1;draw()}
