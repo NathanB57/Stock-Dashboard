@@ -1,7 +1,7 @@
 {
   "MPT": {
     "date": "2026-12-24",
-    "summary": "MPT closed at $2.08 on 2026-12-24. The shares changed +5.05% from the $1.98 close on 2026-12-17. Simply Wall St examined whether the share price decline and a Russell 2000 move changed the investment case. Yahoo Finance explored why hedge funds might find MPT appealing. Seeking Alpha argued that the low valuation did not outweigh concerns about rent, debt and the dividend.",
+    "summary": "MPT closed at $2.08 on 2026-12-24. The shares changed +5.05% from the $1.98 close on 2026-12-17. Simply Wall St examined Russell 2000. Yahoo Finance covered Medical Properties Trust (MPT). Seeking Alpha focused on Medical Properties Trust.",
     "sources": [
       {
         "title": "Is Russell 2000 Move Altering The Investment Case For Medical Properties Trust Stock?",
@@ -32,6 +32,78 @@
         "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOMHhRaEVmTWdhZkZNTUVGajktU2h5empmMDhWd05adXVDU0U2SXdqUHhxWkhhZmI3UzNWTGIzWEppWERucjlUUGJhSjdSMlhXUkl4QTVKcUxGWkpNM3drWmtZRktTcUY0ZlZ2Sjd3Mzk0Q041M19NdmJ6MGx5RzRfRVJBWEhHSDJwWDdHOUdJUDJvR21xUmViWE5JS2R6RWNwSXh3a2pSQUl6aWFENGlSV19KYlpTWmVEekk0bVNB?oc=5",
         "source": "MarketBeat",
         "date": "2026-12-23"
+      }
+    ]
+  },
+  "DELL": {
+    "date": "2026-12-24",
+    "summary": "DELL closed at $369.71 on 2026-12-24. The shares changed +5.70% from the $349.76 close on 2026-12-17. Investing.com examined Dell Technologies. Nasdaq covered Dell Technologies. bloomingbit focused on Dell Technologies.",
+    "sources": [
+      {
+        "title": "Why is Dell Technologies stock rallying today?",
+        "url": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNVVR0TjUxbHFjdmExVDdUT3ExY0l1bVdHUnRGUFppWXZvRjhranZuRElVMlBZcWFaci1MWld2TUJVdl9CbDFpSXRGRnEtMUlYRUZNM2huXzA5RjJuWFJvYU9qRjBzNUR1SFkyOEFEaWJEdHltZ3REajRmc1kxQzdjcWlLTXNJbFpiblNSb3VqMlRBcTBJSUpNazhWZGRxcEpCVFppanNBSWo1VzQ?oc=5",
+        "source": "Investing.com",
+        "date": "2026-12-24"
+      },
+      {
+        "title": "Why Is Dell Technologies (DELL) Up 21.5% Since Last Earnings Report?",
+        "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxPWEJRWlpGV0tKUTZRV0Q5c2UweHhCYU1lMVE3QV8yYWNxVW1maFdCZnpucnk0RnRvVHFpUW04OG5pZjgtck9Mc2RlUEZrMWtocHJ6UVpIQ1ZyN0J0NkZqeU1rODVtZVBwZGFJLV9LZ1ZxZDd2MFRPbG9BX2NIbjFKVWJJQWRKaF9fUjMw?oc=5",
+        "source": "Nasdaq",
+        "date": "2026-12-24"
+      },
+      {
+        "title": "Dell Technologies Rises 2.48% on Russell Top 50 Index Inclusion",
+        "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE5LaS00WGR4SFBydlNQNmlRYUhzVElLT1JTUjFGaUlrUkJyQy1hN3d6VkRZOG9uUzZHOVI5SW80UDdsbl9zS3BpLWV2YTlKVHpjLXlIdA?oc=5",
+        "source": "bloomingbit",
+        "date": "2026-12-24"
+      },
+      {
+        "title": "Dell Technologies (DELL) Could Be 24% Undervalued After Russell Top 50 Index Addition",
+        "url": "https://news.google.com/rss/articles/CBMiygFBVV95cUxOcGhKRXRxSUp5a0drY0VFc2dvNU1XUHA5MVlCMEYtZXExQkczMkl6WXpoUExONkhmaU4wQ1JUd2NWdWxWd3BnSWFJQUFkaG1KV04xQmhyY2xJeXB3c3pGc0o4QWxjZDBHMjdNRXJsVk1EVTZPenV0NVRnMWZuWmFHNWtUMnppOEpJZHE5VVBxMGg3cV93RGFuU1pRZU1ubjJGU1hFYTFSbEZVdlpubHlnYi1Ud2N1QWxIc29JcC1fRWVVbHlJaGItOG5n0gHPAUFVX3lxTE9sRFpUMHZ3TEFKUms3MWZJS3BDY042S2NvbTJGS2tpQ1hHV0Rib2ZJOVV3Ynp2Q3hKaU8xU0UzMGtnVU5ONGN0aVltUWFJRnk4SFBBR25EZkZrbXh0VkJ5RlVva0l3bDJvYzBoeVJ6eXEzT0JFbDl4LVRDR2NZVGJXczB6NnRCQUtJcnFCSlFJYl9NR0lNUlhBemlMTjd6NG4xN3NRRkJ2Z1kxa2NDaUJrR2xZYmFRYXdDemJhODBlV2lKNS10X1diYktfX0VGaw?oc=5",
+        "source": "Simply Wall St",
+        "date": "2026-12-24"
+      },
+      {
+        "title": "Form 4 Dell Technologies Inc: Lynn Vojvodich Radakovich (Director) For: 22 December",
+        "url": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxPY0ppYmhLLXdla1FsVU1MZ2hnMmVoYzdvZzB1QjV6MDc5clFuaGpIZGhjVGtOcWRxazZiaUFGaWxFdExVSnVZbVloQUZLMzE2dUJCamFlUVE2NlYzU0h0VEhUeEJRSEVMcGF1LWFraGZVcmZmNklvWnNuS0YxRGZzSGN5MnE2OWVMSm85eWd3WXlMN3g2YUlYMnFLblRJa1pxaEt2RnJrX1VMNXd2M0VoSTR4ckJ5cDZOU3E5WjBSUGRwWGlQVVpVMzJiekRudVlpSGw1MmFOaw?oc=5",
+        "source": "Investing.com India",
+        "date": "2026-12-24"
+      }
+    ]
+  },
+  "NVDA": {
+    "date": "2026-12-24",
+    "summary": "NVDA closed at $141.83 on 2026-12-24. The shares changed +2.95% from the $137.77 close on 2026-12-17. The Motley Fool examined Nvidia. Yahoo Finance covered Micron. The New York Times focused on Super Micro.",
+    "sources": [
+      {
+        "title": "Jensen Huang Just Said Nvidia's Chip Rental Plan Will \"Turn Out Fantastic\" for Shareholders. Here's Where I Stand on the Stock.",
+        "url": "https://news.google.com/rss/articles/CBMi-gFBVV95cUxPUE56c3JSMUY1TjRBV1Y1SDJLemFVSzJjZks1N2Jhb1ZIeGdIdjVDdGt6TnRMOGxMQ2d5ZlBJQTJ6LW5qeXpWbmtFR0c1YnlqTk5KQjBvLWJ1bHlSY25JN3JmZHBQSmJnMnBlWHdTZ1FnSzVxMHJoQ0hOdXJCa1h5VmwzY3psajJielZUQmdXa1B2clYyZWxPclJGMWN0SDBOalhnUE9NX1djX1FNVlVrYVBCRVdUZXd3dDBjdkR4ZkRFaFE4WW1Rdm0tbmdXa0JJakVpVXRKX3hzQTJXZ0lYcGViY2JRaUdVRTJTRE1ZWUJDVnZxY25rME53?oc=5",
+        "source": "The Motley Fool",
+        "date": "2026-12-25"
+      },
+      {
+        "title": "Nvidia's biggest fans keep buying the dip as the pros turn to Micron",
+        "url": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxOZ3poQy05NWtvT0lwcUN0YUlNa05kQkFTengzaXN1cDJFNHluZTFCM2Y0dkh2QTkzVUNXcmVhVTBtVV94NFpNSTMwQWdidWgyWXkycjloWGVSUXlVNkhKSXFRbVFZbHlBQjJaRDJMaFl5R0IxdkluYmlnZDc0bjlQLUZXTU5ZWk9neXJfY0xfTUF4MC1PVWNFMDZkN2FtLV84WUdqTDRrZ0FaUXpaYWlzM0F0TEZFODY4QUdTTC1OcEZ2QQ?oc=5",
+        "source": "Yahoo Finance",
+        "date": "2026-12-24"
+      },
+      {
+        "title": "Could Nvidia Stock Really Fall to $62 a Share?",
+        "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNcEFqQWp5QWs1RE01aXVIU1YyaXlWX2VmT1QtM21vdXctbHhkeFlWeHhyeDVJUEFRUDhjb0dzV3Z4MWhfVUtvNHJ2UGp0VUgzMjFuNVBIU1VBSXdBOC0zRmhQNHc1bVB3QmZrd0hqZlN5QU5ac3VGeEM3XzFHcHpFa3VEdmtZUEwzM0s1YzBEMFM?oc=5",
+        "source": "The Motley Fool",
+        "date": "2026-12-24"
+      },
+      {
+        "title": "How Super Micro, Nvidia’s Oldest Ally, Became a Back Door For Chinese Chip Smuggling",
+        "url": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOZk1fZXVzanMyQnI0aVVrMEIzTUwtVmE1VWpYVzVXdjBSQzFMd1NRQ0pRb0wyRUJaMlRlV3hneS14d0NEOUIwQTRvV3ZsamJBSTBSY0g1Tl96R0txZWJ0UHQ1akxUU0NIUlc3X1FrYmxTNjcxZzd4RlRkSkN2VmVwTGlfZ2g5cElfbTAw?oc=5",
+        "source": "The New York Times",
+        "date": "2026-12-24"
+      },
+      {
+        "title": "Here's Where Nvidia Will Be by 2030",
+        "url": "https://news.google.com/rss/articles/CBMigwFBVV95cUxPN0Uza3ZSM2NiYmsyQXR4dTJSQ3RnVXRkWHdtUzJEcGlCLWZQWG5TNl9WLUo1SmRUTnMyM0pXNF9EY1B6RzdCYUZ6TC1QU2RDeklhbjFuWWVYWHFUWXVDMUlLMGR6a1ZXLUtabkMxSnkxVDI1bjd0NS1vdGdVREU1Z2dZMA?oc=5",
+        "source": "The Motley Fool",
+        "date": "2026-12-24"
       }
     ]
   }
