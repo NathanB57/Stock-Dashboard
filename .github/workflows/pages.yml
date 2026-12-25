@@ -34,6 +34,7 @@ jobs:
           python-version: '3.12'
       - run: python refresh.py
       - run: python -m pip install "beautifulsoup4>=4.12,<5" && python market.py
+      - run: python overview.py
       - name: Update weekly coverage
         id: brief
         if: inputs.weekly || github.event.schedule == '37 16 * * 1'
