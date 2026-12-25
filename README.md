@@ -6,3 +6,9 @@ Choose Settings → Pages → Source → GitHub Actions, then run Daily close. N
 Monday builds also generate a public brief using Qwen through Ollama on the runner. It summarizes seven days of public headlines and shows dated source links. The brief is stored in site/brief.json and Git history, separate from the private email. Other daily builds reuse it. For new tickers, run Daily close with Regenerate weekly summaries checked. If that step fails, prices can still publish alongside the previous dated brief.
 
 Run pip install beautifulsoup4 and python market.py after refresh.py for the event calendar, financial panels and index overlay. Stock Analysis supplies published dates and financial metrics. The S&P 500 price index comes from FRED (SP500). The comparison uses matching closes and excludes dividends. A delayed index can shorten the displayed period.
+
+## Ask Closebook
+
+Open Ask Closebook, then Load AI to start WebLLM in a dedicated browser worker. The first load fetches WebLLM from jsDelivr, model files from Hugging Face and runtime assets from the WebLLM project. Qwen2.5 1.5B q4f32 requires WebGPU and approximately 1.9 GB GPU memory plus browser overhead. Browser caches can retain downloaded assets after unloading.
+
+The worker receives dashboard data, your question and the two most recent exchanges. No chat API is used. The last 20 completed exchanges persist in localStorage on this browser profile and origin, accessible to other pages on that origin. Avoid confidential information. Clear chat removes the local conversation. Close, Unload model or five minutes without chat interaction terminates the worker, including any unfinished response. Suspended tabs check expiry when resumed.

@@ -29,7 +29,7 @@ summary{color:var(--lime);cursor:pointer;font-size:14px}.links a{display:block;l
 .tools{margin-top:18px;flex-wrap:wrap}.legend{color:var(--lime);font-size:14px}.legend span{color:#83bfff;margin-left:14px}
 .tip{height:auto;min-height:22px;line-height:1.5}
 @media(max-width:740px){.events{grid-template-columns:1fr 1fr;gap:12px;font-size:13px}.titles{display:none}.events div:before{display:block;content:attr(data-title);color:#a5b1b6;font-size:12px;margin-bottom:5px}.events a{font-size:18px}.metrics{grid-template-columns:1fr 1fr}.events small{font-size:11px}.calendar h2{font-size:20px}.metrics dd{font-size:15px}}
-</style></head>
+</style><link rel="stylesheet" href="assistant.css"></head>
 <body><header><nav><b><svg width="33" height="30" viewBox="0 0 33 30" aria-hidden="true"><path d="M3 25V15M12 25V4M21 25V10" stroke="#bafa80" stroke-width="6"/></svg>Closebook</b><small>Daily market close</small></nav></header>
 <main><p role="status">Loading prices…</p></main>
 <template id="stock"><section class="company"><div class="row"><section><label class="symbol">US EQUITIES</label><h1 class="name">Loading prices…</h1><small class="asof"></small></section><a class="source">Stock Analysis ↗</a></div>
@@ -43,6 +43,18 @@ summary{color:var(--lime);cursor:pointer;font-size:14px}.links a{display:block;l
 <details class="sources" hidden><summary class="count"></summary><div class="links"></div></details>
 </article></section></template>
 <footer><a href="https://fred.stlouisfed.org/series/SP500">S&P 500 · FRED ↗</a><span>USD · Weekdays at 4:37 PM Central · Excludes dividends</span></footer>
+<button id="ask" aria-haspopup="dialog">✧ Ask Closebook</button>
+<dialog id="assistant" aria-labelledby="chatheading">
+  <div class="row"><h2 id="chatheading">Ask Closebook</h2><button id="dismiss" aria-label="Close and unload assistant">Close ×</button></div>
+  <small>Qwen 2.5 · Runs on this device with WebGPU. The first download is over 1 GB and may be cached. Closing or five minutes of inactivity releases the model.</small>
+  <div class="row tools"><button class="primary" id="startAI">Load AI</button><button id="release" disabled>Unload model</button><button id="erase">Clear chat</button></div>
+  <div id="chatstate" role="status">Model off</div>
+  <progress hidden id="loadingAI" max="1" aria-label="Loading model"></progress>
+  <div id="chatlog" role="log" aria-label="Conversation" tabindex="0"></div>
+  <form id="chatForm"><textarea rows="2" id="question" aria-label="Ask about your stocks" maxlength="450" placeholder="Compare DELL and NVDA margins" required></textarea><button class="primary" id="sendAI" disabled>Send</button></form>
+  <small id="privacy">Last 20 exchanges saved in this browser. Answers use dashboard data and can be wrong. Check the linked sources.</small>
+</dialog>
+<script src="assistant.js"></script>
 <script>
 const money=p=>'$'+p.toFixed(2),date=d=>new Date(d+'T12:00Z'),fmt=d=>date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
 function calendar(stocks,market){
@@ -196,6 +208,7 @@ Promise.all([load('prices.json'),load('brief.json').catch(()=>({})),load('market
   link.href='https://finance.yahoo.com/quote/%5EGSPC/'
   link.textContent='S&P 500 · Yahoo Finance ↗'
  }
+ window.closebookData={stocks,briefs,market}
  list.replaceChildren()
  calendar(stocks,market)
  for(const [key,stock] of Object.entries(stocks)){
