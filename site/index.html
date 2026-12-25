@@ -8,12 +8,18 @@ select,button{background:#192125;color:inherit;font:inherit;border:1px solid var
 article{background:#12191d;border:1px solid var(--line);border-radius:18px;padding:26px;margin-top:20px}strong{font-size:45px;letter-spacing:-2px}#delta{display:inline-block;margin-left:14px;font-weight:bold}#buttons{display:flex;gap:3px}button{background:transparent;border:0;color:#adb9bd;font-size:13px;font-weight:bold}button:hover{background:#243033}button[aria-pressed=true]{background:var(--lime);color:#131f18}
 canvas{width:100%;height:300px;display:block;touch-action:pan-y}#tip{height:21px;font:13px monospace;color:var(--lime);margin-top:12px}#stats{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;border-top:1px solid var(--line);padding-top:22px;margin-top:12px}#stats b{display:block;margin-top:8px;font-size:23px;letter-spacing:-.6px}footer{margin:24px auto 40px;flex-wrap:wrap}a{color:#b7c7cc;text-underline-offset:4px}
 @media(max-width:740px){article{padding:16px}.row{flex-wrap:wrap}#stats{grid-template-columns:1fr 1fr}#buttons{width:100%;justify-content:space-between}button{padding:10px}canvas{height:245px}nav{height:65px}main{padding-top:26px}strong{font-size:36px}#delta{font-size:13px}nav small{font-size:11px}}
+#brief h2{letter-spacing:-.6px;margin:0;font-size:23px}#brief p{color:#dae0e2;font-size:16px;line-height:1.7;max-width:86ch;margin:18px 0}
+summary{color:var(--lime);cursor:pointer;font-size:14px}#links a{display:block;line-height:1.5;text-decoration:none;color:#ecf1ee;border-top:1px solid var(--line);margin-top:15px;padding-top:13px}#links a:hover{text-decoration:underline}#links small{margin-bottom:5px}
 </style></head>
 <body><header><nav><b><svg width="33" height="30" viewBox="0 0 33 30" aria-hidden="true"><path d="M3 25V15M12 25V4M21 25V10" stroke="#bafa80" stroke-width="6"/></svg>Closebook</b><small>Daily market close</small></nav></header>
 <main><div class="row"><section><label id="symbol">US EQUITIES</label><h1 id="name">Loading prices…</h1><small id="asof"></small></section><select aria-label="Choose stock" id="stocks" hidden></select></div>
 <article><div class="row"><div><strong id="quote"></strong><span id="delta"></span></div><div id="buttons"></div></div>
 <div id="tip"></div><canvas id="chart" tabindex="0" aria-label="Closing price chart. Use left and right arrow keys to inspect prices."></canvas>
-<div id="stats"></div></article></main>
+<div id="stats"></div></article>
+<article id="brief"><div class="row"><h2>Weekly summary</h2><small id="period"></small></div>
+<p id="copy">Loading this week’s coverage…</p>
+<details id="sources" hidden><summary id="count"></summary><div id="links"></div></details>
+</article></main>
 <footer><span>USD · Weekdays at 4:37 PM Central · Excludes dividends</span><a id="source">Stock Analysis ↗</a></footer>
 <script>
 const $=id=>document.getElementById(id),chart=$('chart'),ctx=chart.getContext('2d')
@@ -34,8 +40,27 @@ function change(key){
  return (r>0?'+':'')+r.toFixed(2)+'%'
 }
 function color(s){return s.startsWith('-')?'#ff998d':s.startsWith('+')?'#bafa80':'#b9c6ca'}
+let briefs={},selected
+function showBrief(key){
+ const b=briefs[key]
+ $('period').textContent=b?'Through '+fmt(b.date):''
+ $('copy').textContent=b?b.summary:'No weekly summary is available yet.'
+ $('sources').hidden=!b?.sources?.length
+ $('sources').open=false
+ $('links').replaceChildren()
+ if(!b)return
+ $('count').textContent='Read the headlines ('+b.sources.length+')'
+ for(const item of b.sources){
+  if(!item.url.startsWith('https://news.google.com/'))continue
+  const a=document.createElement('a'),meta=document.createElement('small')
+  meta.textContent=item.source+' · '+fmt(item.date)
+  a.href=item.url;a.target='_blank';a.rel='noopener noreferrer'
+  a.append(meta,item.title+' ↗');$('links').append(a)
+ }
+}
 function render(){
  const key=$('stocks').value,stock=stocks[key]
+ if(selected!==key){selected=key;showBrief(key)}
  prices=stock.prices;[end,price]=prices.at(-1)
  $('name').textContent=stock.name;$('symbol').textContent=key+'  /  USD'
  $('asof').textContent='Closing price · '+fmt(end)
@@ -70,6 +95,7 @@ chart.onpointermove=chart.onpointerdown=e=>{index=Math.max(0,Math.min(series.len
 chart.onpointerleave=()=>{index=-1;draw()}
 chart.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();index=Math.max(0,Math.min(series.length-1,(index<0?series.length-1:index)+(e.key==='ArrowLeft'?-1:1)));draw()}}
 window.onresize=draw
+fetch('brief.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{briefs=data;if(selected)showBrief(selected)}).catch(()=>{})
 fetch('prices.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
  stocks=data;for(const k in stocks)$('stocks').add(new Option(k,k))
  $('stocks').hidden=Object.keys(stocks).length<2;$('stocks').onchange=render

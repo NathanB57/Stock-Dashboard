@@ -3,11 +3,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      weekly:
+        description: Regenerate weekly summaries
+        type: boolean
+        default: false
   schedule:
-    - cron: '37 16 * * 1-5'
+    - cron: '37 16 * * 2-5'
+      timezone: America/Chicago
+    - cron: '37 16 * * 1'
       timezone: America/Chicago
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -16,7 +23,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -26,6 +33,18 @@ jobs:
         with:
           python-version: '3.12'
       - run: python refresh.py
+      - name: Update weekly coverage
+        if: inputs.weekly || github.event.schedule == '37 16 * * 1'
+        continue-on-error: true
+        run: |
+          docker run -d --name model -p 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:11434/api/version
+          docker exec model ollama pull qwen2.5:3b
+          python brief.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add site/brief.json
+          git diff --cached --quiet || (git commit -m 'Refresh public weekly summary' && git push)
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
