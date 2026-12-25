@@ -34,11 +34,12 @@ jobs:
           python-version: '3.12'
       - run: python refresh.py
       - name: Update weekly coverage
+        id: brief
         if: inputs.weekly || github.event.schedule == '37 16 * * 1'
         continue-on-error: true
         run: |
           docker run -d --name model -p 127.0.0.1:11434:11434 -e OLLAMA_NO_CLOUD=1 ollama/ollama
-          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:11434/api/version
+          curl --retry 7 --retry-all-errors -fsS http://127.0.0.1:11434/api/version
           docker exec model ollama pull qwen2.5:3b
           python brief.py
           git config user.name 'github-actions[bot]'
@@ -50,3 +51,6 @@ jobs:
           path: site
       - id: deployment
         uses: actions/deploy-pages@v4
+      - name: Flag failed weekly refresh after publishing prices
+        if: steps.brief.outcome == 'failure'
+        run: exit 1
