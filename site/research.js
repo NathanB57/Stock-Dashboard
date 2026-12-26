@@ -1,0 +1,128 @@
+function renderResearch(card, snapshots, stocks, rates, fmt) {
+  const data = key => snapshots[key]?.data
+  const checked = key => snapshots[key]?.checked ? 'Checked '+fmt(snapshots[key].checked) : 'Unavailable'
+  function add(parent, tag, label='', cls='') {
+    const node = document.createElement(tag)
+    node.textContent = label
+    node.className = cls
+    parent.append(node)
+    return node
+  }
+  function link(parent, label, url) {
+    if (!url?.startsWith('https://')) return
+    const a = add(parent,'a',label+' ↗')
+    a.href = url
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+  }
+  function panel(parent, title) {
+    const box = add(parent,'details','','health research')
+    add(box,'summary',title)
+    return box
+  }
+  const grid = parent => add(parent,'div','','signals')
+  const usd = n => n.toLocaleString('en-US',{style:'currency',currency:'USD'})
+  const signed = n => (n>0?'+':'')+n.toFixed(2)+'%'
+  function tile(parent,title,value) {
+    const cell = add(parent,'div','','signal')
+    add(cell,'small',title)
+    add(cell,'div',value??'Unavailable','signalValue')
+    return cell
+  }
+  function spark(cell, prices) {
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(ns,'svg')
+    const line = document.createElementNS(ns,'polyline')
+    const min = Math.min(...prices), span = Math.max(...prices)-min
+    svg.setAttribute('viewBox','0 0 200 36')
+    svg.setAttribute('preserveAspectRatio','none')
+    svg.setAttribute('aria-hidden','true')
+    line.setAttribute('points',prices.map((p,i)=>[i*200/(prices.length-1),span?33-30*(p-min)/span:18].join(',')).join(' '))
+    line.setAttribute('stroke',prices.at(-1)>=prices[0]?'var(--lime)':'#ff9686')
+    line.setAttribute('fill','none')
+    line.setAttribute('stroke-width','2')
+    svg.append(line)
+    cell.append(svg)
+  }
+
+  const section = add(card,'section','','health research')
+  add(section,'h3','Market sentiment')
+  add(section,'small','Yahoo Finance · Price changes over one session, one week and one month')
+  const signals = grid(section)
+  for (const [key,name] of Object.entries({'%5EVIX':'VIX volatility index','DX-Y.NYB':'U.S. Dollar Index','CL=F':'WTI crude futures','GC=F':'Gold futures','BTC-USD':'Bitcoin'})) {
+    const series = data(key)
+    if (!series?.length) { tile(signals,name); continue }
+    const [day,last] = series.at(-1)
+    const cell = tile(signals,name,key.includes('=')||key==='BTC-USD'?usd(last):last.toFixed(2))
+    const prior = days => series.filter(([date])=>Date.parse(date)<=Date.parse(day)-days*86400000).at(-1)
+    spark(cell,series.slice(-30).map(row=>row[1]))
+    const changes = add(cell,'div','','moves')
+    for (const [label,row] of [['1D',series.at(-2)],['1W',prior(7)],['1M',prior(30)]]) {
+      const col = add(changes,'div')
+      add(col,'small',label)
+      if (row) add(col,'span',signed(100*(last/row[1]-1)),last>=row[1]?'gain':'loss')
+      else add(col,'span','—')
+    }
+    add(cell,'small',fmt(day))
+  }
+  const ten = rates?.rows?.['10 Yr'], two = rates?.rows?.['2 Yr']
+  if (ten && two) {
+    const spread = Math.round((ten[0]-two[0])*100)
+    const cell = tile(signals,'10Y minus 2Y Treasury',(spread>0?'+':'')+spread+' bp')
+    add(cell,'div',spread<0?'Inverted curve':spread?'Positive spread':'Flat curve')
+    add(cell,'small',(ten[1]-two[1]).toFixed(0)+' bp daily change · '+fmt(rates.date))
+  } else tile(signals,'10Y minus 2Y Treasury')
+
+  const economy = add(card,'section','','health research')
+  add(economy,'h3','U.S. economic releases')
+  const releases = grid(economy)
+  for (const [key,title] of Object.entries({fed:'Fed funds target',cpi:'CPI · Consumer prices',ppi:'PPI · Producer prices',gdp:'Real GDP',empsit:'Unemployment'})) {
+    const item = key==='fed'?data(key)?.[0]:data(key)
+    const cell = tile(releases,title,item?.value)
+    if (!item) continue
+    add(cell,'div',item.note||item.action)
+    link(cell,key==='fed'?fmt(item.date):item.date,item.url)
+  }
+  const history = panel(economy,'Recent Federal Reserve decisions')
+  for (const item of data('fed')||[]) {
+    const row = add(history,'div','','filing')
+    add(row,'div',item.action+' · '+item.value)
+    link(row,fmt(item.date),item.url)
+  }
+  if (!data('fed')) add(history,'small','Statements unavailable')
+
+  function insiders(parent,key,title,scope) {
+    const box = panel(parent,title)
+    add(box,'small',scope+' · Finviz · '+checked(key))
+    const list = data(key)?.slice(0,10)
+    if (!list?.length) add(box,'p',list?'No purchases or sales in this sample.':'Filings unavailable.')
+    for (const t of list||[]) {
+      const row = add(box,'div','','filing')
+      const who = add(row,'div',t.symbol+' · '+t.name)
+      add(who,'small',t.role+' · '+fmt(t.date))
+      const action = add(row,'div',t.action+' · $'+t.value,t.action==='Buy'?'gain':'loss')
+      add(action,'small',t.shares+' shares')
+      link(row,'Form 4',t.url)
+    }
+  }
+  insiders(card,'sp','S&P 500 · Insider activity','S&P 500 constituents in a recent market-wide sample of purchases and sales')
+  insiders(card,'nasdaq','Nasdaq · Insider activity','Nasdaq-listed common stocks in the same sample, a proxy for the Composite')
+  for (const [key,stock] of Object.entries(stocks)) {
+    const parent = document.getElementById(key)?.querySelector('.health')?.parentElement
+    if (!parent) continue
+    const a = data(key)
+    const box = panel(parent,'Analyst ratings & price targets'+(a?' · '+a.rating:''))
+    if (a) {
+      const price = stock.prices.at(-1)[1]
+      const targets = grid(box)
+      for (const [i,title] of ['Low','Average','High'].entries()) {
+        const cell = tile(targets,title+' · 12 months',usd(a.targets[i]))
+        add(cell,'small',signed(100*(a.targets[i]/price-1))+' vs. close')
+      }
+      const counts = add(box,'div','','ratingCounts')
+      for (const [label,count] of Object.entries(a.counts)) add(counts,'span',label+' · '+count)
+      link(box,'Stock Analysis · '+checked(key),a.url)
+    } else add(box,'p','Analyst coverage unavailable.')
+    insiders(parent,key+'Trades','Insider activity','Latest reported buys and sales · Excludes option exercises and grants')
+  }
+}
