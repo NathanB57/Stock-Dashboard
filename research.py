@@ -1,4 +1,5 @@
 """Refresh independent, dated research snapshots for Pages."""
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import json
 import re
@@ -147,7 +148,9 @@ BASKETS = {
 def history(symbol):
     from decimal import Decimal
     url = f'https://api.nasdaq.com/api/company/{symbol}/insider-trades?limit=1000'
-    rows = json.loads(read(url))['data']['transactionTable']['table']['rows']
+    from urllib.request import Request, urlopen
+    with urlopen(Request(url, headers={'User-Agent':'WeeklyWatchlist/1.0'}), timeout=6) as response:
+        rows = json.load(response)['data']['transactionTable']['table']['rows']
     result = []
     for row in rows:
         kind = row['transactionType']
@@ -197,8 +200,33 @@ def extras(data, save):
     symbols = set(json.loads(Path('site/prices.json').read_text()))
     for basket in data['baskets'].values():
         symbols.update(basket)
-    for symbol in sorted(symbols):
-        save('history_'+symbol, history, symbol)
+    def refresh(symbol):
+        key = 'history_'+symbol
+        try:
+            rows = history(symbol)
+            data[key] = dict(checked=TODAY, data=rows)
+        except Exception as exc:
+            # Keep Nasdaq history and append later Finviz trades without
+            # mixing overlapping records from differently grouped feeds.
+            previous = data.get(key, {})
+            through = previous.get('through', previous.get('checked', ''))
+            recent = data.get(symbol+'Trades', {})
+            rows = recent['data'] if recent.get('checked') == TODAY else trades(symbol)
+            saved = previous.get('data', [])
+            base = [t for t in saved if t['date'] <= through]
+            combined = {(t['url'], t['date'], t['action'], t['shares'], t['value'], t['name']): t
+                        for t in saved + rows if t['date'] > through}
+            data[key] = dict(checked=TODAY, through=through, fallback=True,
+                             data=sorted(base + list(combined.values()), key=lambda t:t['date'], reverse=True))
+            print(f'{symbol}: using Finviz after {through} ({exc})')
+
+    def safe_refresh(symbol):
+        try:
+            refresh(symbol)
+        except Exception as exc:
+            print(f'::warning::History unavailable for {symbol}: {exc}')
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        list(pool.map(safe_refresh, sorted(symbols)))
 
 
 def main():

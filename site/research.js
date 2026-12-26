@@ -169,6 +169,8 @@ function renderResearch(card, snapshots, stocks, rates, fmt, mount) {
       const start = cutoff.toISOString().slice(0,10)
       const list = source.filter(t=>t.date>=start && t.date<=end)
       add(box,'small',fmt(start)+' – '+fmt(end)+' · Nasdaq · Values estimated from shares × reported price')
+      if (covered.some(s=>snapshots['history_'+s].fallback))
+        add(box,'small','Finviz supplements saved Nasdaq history. Recent coverage may be partial.')
       if (basket) add(box,'small','Fixed sample only · '+covered.join(', '))
       if (covered.length<names.length) add(box,'small','Missing history · '+names.filter(n=>!covered.includes(n)).join(', '))
       if (datesChecked[0] && datesChecked[0]!==end) add(box,'small','Oldest refresh · '+fmt(datesChecked[0]))
