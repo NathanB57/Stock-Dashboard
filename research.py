@@ -118,7 +118,7 @@ def release(key):
         api = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
         rows = json.loads(read(api+series))['Results']['series'][0]['data']
         return {int(r['year'])*12 + int(r['period'][1:])-1: float(r['value'])
-                for r in rows if r['period'] != 'M13'}
+                for r in rows if r['period'] != 'M13' and r['value'] != '-'}
 
     if key == 'empsit':
         unemployment = observations('LNS14000000')
