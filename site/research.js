@@ -29,6 +29,36 @@ function renderResearch(card, snapshots, stocks, rates, fmt, mount) {
     add(cell,'div',value??'Unavailable','signalValue')
     return cell
   }
+  const pulse = add(card,'section','','research pulse')
+  card.querySelector('.indexgrid')?.after(pulse)
+  const fear = data('fear')
+  const gauge = add(pulse,'div','','signal')
+  add(gauge,'h3','Fear & Greed')
+  if (fear) {
+    add(gauge,'div',fear.score+' / 100 · '+fear.rating,'signalValue')
+    const bar = add(gauge,'div','','mood')
+    add(bar,'i').style.left=fear.score+'%'
+    const ends = add(gauge,'div','','row')
+    add(ends,'small','Extreme fear')
+    add(ends,'small','Extreme greed')
+    link(gauge,'CNN index · '+fmt(fear.date),'https://github.com/whit3rabbit/fear-greed-data')
+  } else add(gauge,'small','Reading unavailable')
+  const heat = add(pulse,'div')
+  add(heat,'h3','S&P 500 sector heatmap')
+  const sectors = data('sectors')
+  if (sectors) {
+    add(heat,'small','Daily price change · Select Sector SPDR ETFs · '+fmt(sectors.date))
+    const cells = add(heat,'div','','heatmap')
+    for (const [symbol,name,move] of sectors.rows.slice().sort((a,b)=>b[2]-a[2])) {
+      const cell = add(cells,'a',name)
+      cell.href='https://finance.yahoo.com/quote/'+symbol+'/'
+      cell.title=symbol+' · '+name
+      const shade = Math.min(1,Math.abs(move)/2)
+      cell.style.backgroundColor=move===0?'#293237':
+        'hsl('+(move>0?156:353)+' 55% '+(14+shade*18)+'%)'
+      add(cell,'div',signed(move))
+    }
+  } else add(heat,'small','Sector prices unavailable')
   function spark(cell, prices) {
     const ns = 'http://www.w3.org/2000/svg'
     const svg = document.createElementNS(ns,'svg')
@@ -117,13 +147,49 @@ function renderResearch(card, snapshots, stocks, rates, fmt, mount) {
   if (!data('fed')) add(history,'small','Statements unavailable')
 
   function insiders(parent,key,title,scope) {
-    const box = panel(parent,title)
-    add(box,'small',scope+' · Finviz · '+checked(key))
-    const list = data(key)
-    if (!list?.length) {
-      add(box,'p',list?'No purchases or sales in this sample.':'Filings unavailable.')
-      return
+    const outer = panel(parent,title)
+    const basket = snapshots.baskets?.[key]
+    const names = basket || [key.replace(/Trades$/,'')]
+    const covered = names.filter(symbol=>data('history_'+symbol))
+    const source = covered.flatMap(symbol=>data('history_'+symbol)).sort((a,b)=>b.date.localeCompare(a.date))
+    const datesChecked = covered.map(symbol=>snapshots['history_'+symbol].checked).sort()
+    const end = datesChecked.at(-1) || snapshots[key]?.checked
+    if (!end) { add(outer,'small','History unavailable'); return }
+    const controls = add(outer,'div','','windows')
+    const box = add(outer,'div')
+    const options = ['30 days','90 days','1 year']
+    function select(label) {
+      for (const button of controls.children) button.setAttribute('aria-pressed',button.textContent===label)
+      box.replaceChildren()
+      outer.querySelector('.flow')?.remove()
+      const cutoff = new Date(end+'T00:00:00Z')
+      if (label==='1 year') cutoff.setUTCFullYear(cutoff.getUTCFullYear()-1)
+      else cutoff.setUTCDate(cutoff.getUTCDate()-parseInt(label))
+      cutoff.setUTCDate(cutoff.getUTCDate()+1)
+      const start = cutoff.toISOString().slice(0,10)
+      const list = source.filter(t=>t.date>=start && t.date<=end)
+      add(box,'small',fmt(start)+' – '+fmt(end)+' · Nasdaq · Values estimated from shares × reported price')
+      if (basket) add(box,'small','Fixed sample only · '+covered.join(', '))
+      if (covered.length<names.length) add(box,'small','Missing history · '+names.filter(n=>!covered.includes(n)).join(', '))
+      if (datesChecked[0] && datesChecked[0]!==end) add(box,'small','Oldest refresh · '+fmt(datesChecked[0]))
+      if (!list.length) {
+        const note=covered.length?'No reported buys or sales':'History unavailable'
+        add(outer.querySelector('summary'),'span',label+' · '+note,'flow')
+        add(box,'p',note)
+        return
+      }
+      report(box,outer,list,label,basket)
     }
+    for (const label of options) add(controls,'button',label).onclick=()=>select(label)
+    select('30 days')
+    const recent = data(key)
+    if (recent?.length) {
+      const archive = panel(outer,'Recent SEC filings · separate feed')
+      add(archive,'small',scope+' · Finviz · '+checked(key)+' · Independent of the selected period')
+      filings(archive,recent)
+    }
+  }
+  function report(box,outer,list,period,basket) {
     const totals = {Buy:0, Sale:0}
     const counts = {Buy:0, Sale:0}
     let missing = 0
@@ -134,31 +200,34 @@ function renderResearch(card, snapshots, stocks, rates, fmt, mount) {
       counts[t.action]++
     }
     const money = cents => (cents/100).toLocaleString('en-US',{
-      style:'currency',currency:'USD',minimumFractionDigits:0
+      style:'currency',currency:'USD',minimumFractionDigits:2
     })
     const net = totals.Buy-totals.Sale
     const dates = list.map(t=>t.date).sort()
     const span = dates[0]===dates.at(-1)?fmt(dates[0]):fmt(dates[0])+' – '+fmt(dates.at(-1))
-    add(box,'small',list.length+' sampled trades · '+span)
+    add(box,'small',list.length+' reported trades · '+span)
     if (missing) add(box,'small',missing+' without a reported dollar value excluded from totals.')
     if (missing < list.length) {
       const direction = net>0?'Net buying':net<0?'Net selling':'Balanced'
       const label = direction+' · '+money(Math.abs(net))
-      add(box.querySelector('summary'),'span','Sample · '+label,'flow '+(net>0?'gain':net<0?'loss':''))
+      add(outer.querySelector('summary'),'span',period+' · '+(basket?'Sample · ':'')+label,'flow '+(net>0?'gain':net<0?'loss':''))
       const cells = grid(box)
       tile(cells,'Purchases ('+counts.Buy+')',money(totals.Buy))
       tile(cells,'Sales ('+counts.Sale+')',money(totals.Sale))
       tile(cells,direction,money(Math.abs(net)))
     }
+    filings(box,list)
+  }
+  function filings(box,list) {
     let rows = box
     for (const [i,t] of list.entries()) {
       if (i===10) rows = panel(box,'Show '+(list.length-10)+' more trades')
       const row = add(rows,'div','','filing')
       const who = add(row,'div',t.symbol+' · '+t.name)
       add(who,'small',t.role+' · '+fmt(t.date))
-      const action = add(row,'div',t.action+' · $'+t.value,t.action==='Buy'?'gain':'loss')
+      const action = add(row,'div',(t.automatic?'Automatic sale':t.action)+' · '+(t.value?'$'+t.value:'Value unavailable'),t.action==='Buy'?'gain':'loss')
       add(action,'small',t.shares+' shares')
-      link(row,'Form 4',t.url)
+      link(row,t.url.includes('nasdaq.com')?'Nasdaq':'Form 4',t.url)
     }
   }
   insiders(card,'sp','S&P 500 · Insider activity','S&P 500 constituents in a recent market-wide sample of purchases and sales')

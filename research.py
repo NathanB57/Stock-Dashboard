@@ -137,6 +137,70 @@ def release(key):
     return dict(date=period+' report', value=value, note=note, url=url)
 
 
+# Fixed samples for consistent comparisons across time windows.
+BASKETS = {
+    'sp': 'AAPL MSFT NVDA AMZN META GOOGL JPM XOM WMT JNJ CAT DELL',
+    'nasdaq': 'AAPL MSFT NVDA AMZN META GOOGL AVGO TSLA AMD NFLX COST QCOM',
+}
+
+
+def history(symbol):
+    from decimal import Decimal
+    url = f'https://api.nasdaq.com/api/company/{symbol}/insider-trades?limit=1000'
+    rows = json.loads(read(url))['data']['transactionTable']['table']['rows']
+    result = []
+    for row in rows:
+        kind = row['transactionType']
+        if kind not in ('Buy', 'Sell', 'Automatic Sell'):
+            continue
+        day = datetime.strptime(row['lastDate'], '%m/%d/%Y').date()
+        if not 0 <= (datetime.fromisoformat(TODAY).date()-day).days < 370:
+            continue
+        shares = row['sharesTraded']
+        price = row['lastPrice'].replace('$', '').replace(',', '')
+        value = None
+        if re.fullmatch(r'[0-9]+(?:[.][0-9]+)?', price) and Decimal(price)>0:
+            value = f"{Decimal(price)*int(shares.replace(',', '')):,.2f}"
+        result.append(dict(symbol=symbol, date=day.isoformat(), name=row['insider'],
+                           role=row['relation'], action='Buy' if kind=='Buy' else 'Sale',
+                           shares=shares, value=value, automatic=kind=='Automatic Sell',
+                           url='https://www.nasdaq.com'+row['url']))
+    return result
+
+
+def fear():
+    url = 'https://raw.githubusercontent.com/whit3rabbit/fear-greed-data/main/fear-greed.csv'
+    row = max(csv.DictReader(read(url).decode().splitlines()), key=lambda r:r['Date'])
+    score = float(row['Fear Greed'])
+    if not 0 <= score <= 100:
+        raise ValueError('Invalid sentiment score')
+    return dict(date=row['Date'], score=round(score,1), rating=row['Rating'].title())
+
+
+def sectors():
+    names = dict(XLK='Technology', XLF='Financials', XLV='Health care', XLE='Energy',
+                 XLC='Communication services', XLI='Industrials', XLB='Materials',
+                 XLP='Consumer staples', XLY='Consumer discretionary', XLRE='Real estate',
+                 XLU='Utilities')
+    rows = {symbol:dict(quotes(symbol)) for symbol in names}
+    dates = sorted(set.intersection(*(set(row) for row in rows.values())))
+    day, prior = dates[-1], dates[-2]
+    return dict(date=day, prior=prior, rows=[
+        [symbol, names[symbol], round(100*(values[day]/values[prior]-1),2)]
+        for symbol, values in rows.items()])
+
+
+def extras(data, save):
+    save('fear', fear)
+    save('sectors', sectors)
+    data['baskets'] = {k:v.split() for k,v in BASKETS.items()}
+    symbols = set(json.loads(Path('site/prices.json').read_text()))
+    for basket in data['baskets'].values():
+        symbols.update(basket)
+    for symbol in sorted(symbols):
+        save('history_'+symbol, history, symbol)
+
+
 def main():
     data = json.loads(SITE.read_text()) if SITE.exists() else {}
     try:
@@ -167,6 +231,7 @@ def main():
                 names = members(index)
                 return [t for t in market if t['symbol'] in names]
             save(index, matching)
+    extras(data, save)
     SITE.write_text(json.dumps(data, ensure_ascii=False)+'\n')
 
 
