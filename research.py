@@ -113,24 +113,28 @@ def release(key):
         q, value = re.search(r'(Q\d \d{4}).*?([+−-]?\d+\.\d+%)', row).groups()
         return dict(date=q, value=value, note='Real GDP · annualized quarterly change', url=url)
     url = f'https://www.bls.gov/news.release/{key}.nr0.htm'
-    line = text(page(url).pre)
-    day = re.search(r'[A-Z][a-z]+ \d{1,2}, \d{4}', line)[0]
-    period = re.search(r' - ([A-Z]+ \d{4})', line)[1].title()
+    # Use the public series API because release HTML blocks hosted runners.
+    def observations(series):
+        api = 'https://api.bls.gov/publicAPI/v2/timeseries/data/'
+        rows = json.loads(read(api+series))['Results']['series'][0]['data']
+        return {int(r['year'])*12 + int(r['period'][1:])-1: float(r['value'])
+                for r in rows if r['period'] != 'M13'}
+
     if key == 'empsit':
-        value = re.search(r'unemployment rate[^.]{0,80}?(\d+\.\d+) percent', line)[1]+'%'
-        note = period
+        unemployment = observations('LNS14000000')
+        latest = max(unemployment)
+        value = f'{unemployment[latest]:.1f}%'
+        note = 'Seasonally adjusted'
     else:
-        body = line.split(period.upper(), 1)[1]
-        def change(fragment):
-            if re.search(r'unchanged|no change', fragment.split(' percent')[0]):
-                return '0.0%'
-            prefix, number = re.search(r'(.*?)(\d+\.\d+) percent', fragment).groups()
-            return ('−' if re.search('decreas|fell|declin|drop|down|edged lower', prefix) else '+')+number+'%'
-        monthly = change(body.split('reported today')[0])
-        annual = re.search(r'(?:Over the last 12 months|On an unadjusted basis|For the 12 months)[^%]{0,180}?\d+\.\d+ percent', body, re.I)
-        value = change(annual[0])+' YoY'
-        note = period+' · '+monthly+' MoM'
-    return dict(date=day, value=value, note=note, url=url)
+        raw, adjusted = {'cpi': ('CUUR0000SA0', 'CUSR0000SA0'),
+                         'ppi': ('WPUFD4', 'WPSFD4')}[key]
+        annual = observations(raw)
+        monthly = observations(adjusted)
+        latest = max(annual.keys() & monthly.keys())
+        value = f'{annual[latest]/annual[latest-12]-1:+.1%} YoY'
+        note = f'{monthly[latest]/monthly[latest-1]-1:+.1%} MoM · seasonally adjusted'
+    period = datetime(latest//12, latest%12+1, 1).strftime('%B %Y')
+    return dict(date=period+' report', value=value, note=note, url=url)
 
 
 def main():
