@@ -96,6 +96,12 @@ function mount(root,key,stock,briefs,market){
 const $=id=>root.querySelector("."+id),chart=$('chart'),ctx=chart.getContext('2d')
 const periods=['1D','1W','1M','3M','6M','YTD','1Y']
 const toggle=$('switch input'), indexPrices=market.index||{}
+const indicator=stock.indicator
+const formatValue=indicator?.points ? n=>n.toFixed(2) : money
+const gutter=indicator?90:68
+if(indicator){
+ root.querySelectorAll('.brief,.health,.tools').forEach(el=>el.remove())
+}else{
 const metrics=market.stocks?.[key]?.metrics||{}
 for(const [label,value] of Object.entries(metrics)){
  const cell=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd')
@@ -108,6 +114,7 @@ for(const path of ['statistics','financials','dividend']){
  const link=document.createElement('a')
  link.href='https://stockanalysis.com/stocks/'+key.toLowerCase()+'/'+path+'/'
  link.textContent=path+' ↗';credit.append(link,'  ')
+}
 }
 const pct=n=>(n>0?'+':'')+n.toFixed(2)+'%'
 let comparing=false
@@ -149,10 +156,13 @@ function showBrief(key){
 function render(){
 
  prices=stock.prices;[end,price]=prices.at(-1)
- $('name').textContent=stock.name;$('symbol').textContent=key+'  /  USD'
+ $('name').textContent=stock.name;$('symbol').textContent=key+'  /  '+(indicator?.unit||'USD')
  $('asof').textContent='Closing price · '+fmt(end)
- $('source').href='https://stockanalysis.com/stocks/'+key.toLowerCase()+'/history/'
- $('quote').textContent=money(price)
+ if(indicator){
+  $('source').href='https://finance.yahoo.com/quote/'+indicator.code+'/'
+  $('source').textContent='Yahoo Finance ↗'
+ }else $('source').href='https://stockanalysis.com/stocks/'+key.toLowerCase()+'/history/'
+ $('quote').textContent=formatValue(price)
  $('delta').textContent=change(range)+'  ·  '+range;$('delta').style.color=color(change(range))
  $('stats').innerHTML=['1D','1W','1M','YTD','1Y'].map((k,i)=>'<div><small>'+['Daily','Past week','Past month','Year to date','Past year'][i]+'</small><b style="color:'+color(change(k))+'">'+change(k)+'</b></div>').join('')
  for(const b of $('buttons').children)b.setAttribute('aria-pressed',b.textContent===range)
@@ -164,7 +174,7 @@ function render(){
  const paired=series.filter(([day])=>reference[day]>0)
  comparing=toggle.checked&&paired.length>1&&(!daily||(reference[cutoff]>0&&reference[end]>0))
  const legend=$('legend')
- legend.replaceChildren()
+ legend?.replaceChildren()
  if(comparing){
   const [firstDay,first]=paired[0]
   series=paired.map(([day,v])=>[day,(v/first-1)*100,(reference[day]/reference[firstDay]-1)*100])
@@ -180,12 +190,12 @@ function pointLabel(day){
 }
 function draw(){
  if(!series.length)return
- const w=chart.clientWidth,h=chart.clientHeight,r=devicePixelRatio,W=w-68,H=h-40,n=series.length-1
+ const w=chart.clientWidth,h=chart.clientHeight,r=devicePixelRatio,W=w-gutter,H=h-40,n=series.length-1
  chart.width=w*r;chart.height=h*r;ctx.scale(r,r)
  const values=series.map(a=>a[1]),all=comparing?values.concat(series.map(a=>a[2])):values,min=Math.min(...all),max=Math.max(...all),pad=Math.max(.02,(max-min)*.1),lo=min-pad,hi=max+pad
  const x=i=>6+(W-6)*i/Math.max(n,1),y=p=>10+H*(hi-p)/(hi-lo)
  ctx.font='12px Arial';ctx.fillStyle='#93a4ab'
- for(let i=0;i<=4;i++){let Y=10+H*i/4;ctx.fillText(comparing?(hi-(hi-lo)*i/4).toFixed(2)+'%':money(hi-(hi-lo)*i/4),W+9,Y+4);ctx.fillStyle='#273237';ctx.fillRect(5,Y,W-5,1);ctx.fillStyle='#93a4ab'}
+ for(let i=0;i<=4;i++){let Y=10+H*i/4;ctx.fillText(comparing?(hi-(hi-lo)*i/4).toFixed(2)+'%':formatValue(hi-(hi-lo)*i/4),W+9,Y+4);ctx.fillStyle='#273237';ctx.fillRect(5,Y,W-5,1);ctx.fillStyle='#93a4ab'}
  const ticks=Math.min(n,w<500?2:4)
  for(let j=0;j<=ticks;j++){let i=Math.round(n*j/(ticks||1));ctx.fillText(pointLabel(series[i][0]).split(',')[0],Math.max(1,x(i)-21),h-5)}
  const line=new Path2D();values.forEach((v,i)=>line.lineTo(x(i),y(v)))
@@ -199,16 +209,16 @@ function draw(){
  let i=index<0?n:index
  if(index>=0){ctx.fillStyle='#87938a';ctx.fillRect(x(i),10,1,H)}
  ctx.beginPath();ctx.arc(x(i),y(values[i]),4,0,7);ctx.fillStyle='#bafa80';ctx.fill()
- $('tip').textContent=index<0?(range==='1D'?(series.length>2?fmt(end)+' · 5 min ET · Yahoo Finance':'Close to close · '+fmt(end)):fmt(series[0][0])+' – '+fmt(series.at(-1)[0])):pointLabel(series[i][0])+'   '+(comparing?key+' '+pct(values[i])+' · S&P 500 '+pct(series[i][2]):money(values[i]))
+ $('tip').textContent=index<0?(range==='1D'?(series.length>2?fmt(end)+' · 5 min ET · Yahoo Finance':'Close to close · '+fmt(end)):fmt(series[0][0])+' – '+fmt(series.at(-1)[0])):pointLabel(series[i][0])+'   '+(comparing?key+' '+pct(values[i])+' · S&P 500 '+pct(series[i][2]):formatValue(values[i]))
 }
-chart.onpointermove=chart.onpointerdown=e=>{index=Math.max(0,Math.min(series.length-1,Math.round((e.offsetX-6)/(chart.clientWidth-74)*(series.length-1))));draw()}
+chart.onpointermove=chart.onpointerdown=e=>{index=Math.max(0,Math.min(series.length-1,Math.round((e.offsetX-6)/(chart.clientWidth-gutter-6)*(series.length-1))));draw()}
 chart.onpointerleave=()=>{index=-1;draw()}
 chart.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();index=Math.max(0,Math.min(series.length-1,(index<0?series.length-1:index)+(e.key==='ArrowLeft'?-1:1)));draw()}}
 window.addEventListener('resize',draw)
 chart.setAttribute('aria-label',key+' closing prices. Use arrow keys to inspect.')
  for(const k of periods){let b=document.createElement('button');b.textContent=k;b.onclick=()=>{range=k;render()};$('buttons').append(b)}
  render()
- showBrief(key)
+ if(!indicator)showBrief(key)
 }
 
 const list=document.querySelector('main')
@@ -227,7 +237,7 @@ Promise.all([load('prices.json'),load('brief.json').catch(()=>({})),load('market
  Promise.all(["overview","research"].map(name=>load(name+".json").catch(()=>({})))).then(([data,research])=>{
   const card=marketOverview(data,fmt)
   overview.replaceWith(card)
-  renderResearch(card,research,stocks,data.rates,fmt)
+  renderResearch(card,research,stocks,data.rates,fmt,mount)
  })
  for(const [key,stock] of Object.entries(stocks)){
   const root=document.getElementById('stock').content.firstElementChild.cloneNode(true)

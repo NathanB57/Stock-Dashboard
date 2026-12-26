@@ -72,13 +72,13 @@ def members(index):
 
 def quotes(symbol):
     url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + symbol
-    data = json.loads(read(url+'?range=3mo&interval=1d'))['chart']['result'][0]
+    data = json.loads(read(url+'?range=2y&interval=1d'))['chart']['result'][0]
     zone = ZoneInfo(data['meta']['exchangeTimezoneName'])
     series = {datetime.fromtimestamp(t, zone).date().isoformat(): round(p, 4)
               for t, p in zip(data['timestamp'], data['indicators']['quote'][0]['close']) if p}
     if len(series) < 2:
         raise ValueError('Missing quotes')
-    return list(series.items())[-35:]
+    return list(series.items())[-380:]
 
 
 def fed():

@@ -1,4 +1,4 @@
-function renderResearch(card, snapshots, stocks, rates, fmt) {
+function renderResearch(card, snapshots, stocks, rates, fmt, mount) {
   const data = key => snapshots[key]?.data
   const checked = key => snapshots[key]?.checked ? 'Checked '+fmt(snapshots[key].checked) : 'Unavailable'
   function add(parent, tag, label='', cls='') {
@@ -29,42 +29,25 @@ function renderResearch(card, snapshots, stocks, rates, fmt) {
     add(cell,'div',value??'Unavailable','signalValue')
     return cell
   }
-  function spark(cell, prices) {
-    const ns = 'http://www.w3.org/2000/svg'
-    const svg = document.createElementNS(ns,'svg')
-    const line = document.createElementNS(ns,'polyline')
-    const min = Math.min(...prices), span = Math.max(...prices)-min
-    svg.setAttribute('viewBox','0 0 200 36')
-    svg.setAttribute('preserveAspectRatio','none')
-    svg.setAttribute('aria-hidden','true')
-    line.setAttribute('points',prices.map((p,i)=>[i*200/(prices.length-1),span?33-30*(p-min)/span:18].join(',')).join(' '))
-    line.setAttribute('stroke',prices.at(-1)>=prices[0]?'var(--lime)':'#ff9686')
-    line.setAttribute('fill','none')
-    line.setAttribute('stroke-width','2')
-    svg.append(line)
-    cell.append(svg)
-  }
-
   const section = add(card,'section','','health research')
   add(section,'h3','Market sentiment')
-  add(section,'small','Yahoo Finance · Price changes over one session, one week and one month')
-  const signals = grid(section)
-  for (const [key,name] of Object.entries({'%5EVIX':'VIX volatility index','DX-Y.NYB':'U.S. Dollar Index','CL=F':'WTI crude futures','GC=F':'Gold futures','BTC-USD':'Bitcoin'})) {
-    const series = data(key)
-    if (!series?.length) { tile(signals,name); continue }
-    const [day,last] = series.at(-1)
-    const cell = tile(signals,name,key.includes('=')||key==='BTC-USD'?usd(last):last.toFixed(2))
-    const prior = days => series.filter(([date])=>Date.parse(date)<=Date.parse(day)-days*86400000).at(-1)
-    spark(cell,series.slice(-30).map(row=>row[1]))
-    const changes = add(cell,'div','','moves')
-    for (const [label,row] of [['1D',series.at(-2)],['1W',prior(7)],['1M',prior(30)]]) {
-      const col = add(changes,'div')
-      add(col,'small',label)
-      if (row) add(col,'span',signed(100*(last/row[1]-1)),last>=row[1]?'gain':'loss')
-      else add(col,'span','—')
-    }
-    add(cell,'small',fmt(day))
+  const instruments = [
+    ['%5EVIX','VIX','VIX Volatility Index','Points'],
+    ['DX-Y.NYB','DXY','U.S. Dollar Index','Points'],
+    ['CL=F','CL','WTI Crude Oil Futures','USD per barrel'],
+    ['GC=F','GC','Gold Futures','USD per troy ounce'],
+    ['BTC-USD','BTC','Bitcoin','USD']
+  ]
+  for (const [code,symbol,name,unit] of instruments) {
+    const prices = data(code)
+    if (!prices || prices.length < 2) { tile(section,name); continue }
+    const root = document.getElementById('stock').content.firstElementChild.cloneNode(true)
+    root.className = 'instrument'
+    root.setAttribute('aria-label',name)
+    section.append(root)
+    mount(root,symbol,{name,prices,indicator:{code,unit,points:unit==='Points'}},{},{})
   }
+  const signals = grid(section)
   const ten = rates?.rows?.['10 Yr'], two = rates?.rows?.['2 Yr']
   if (ten && two) {
     const spread = Math.round((ten[0]-two[0])*100)
