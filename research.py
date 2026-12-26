@@ -158,14 +158,14 @@ def main():
         save(key, release, key)
     for symbol in json.loads(Path('site/prices.json').read_text()):
         save(symbol, analyst, symbol)
-        save(symbol+'Trades', lambda: trades(symbol)[:10])
+        save(symbol+'Trades', trades, symbol)
     market = save('recent', trades)
     data.pop('recent', None)
     if market:
         for index in ('sp', 'nasdaq'):
             def matching():
                 names = members(index)
-                return [t for t in market if t['symbol'] in names][:10]
+                return [t for t in market if t['symbol'] in names]
             save(index, matching)
     SITE.write_text(json.dumps(data, ensure_ascii=False)+'\n')
 

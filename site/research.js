@@ -77,10 +77,41 @@ function renderResearch(card, snapshots, stocks, rates, fmt, mount) {
   function insiders(parent,key,title,scope) {
     const box = panel(parent,title)
     add(box,'small',scope+' · Finviz · '+checked(key))
-    const list = data(key)?.slice(0,10)
-    if (!list?.length) add(box,'p',list?'No purchases or sales in this sample.':'Filings unavailable.')
-    for (const t of list||[]) {
-      const row = add(box,'div','','filing')
+    const list = data(key)
+    if (!list?.length) {
+      add(box,'p',list?'No purchases or sales in this sample.':'Filings unavailable.')
+      return
+    }
+    const totals = {Buy:0, Sale:0}
+    const counts = {Buy:0, Sale:0}
+    let missing = 0
+    for (const t of list) {
+      const value = String(t.value).replaceAll(',','').trim()
+      if (!/^\d+(?:\.\d+)?$/.test(value)) { missing++; continue }
+      totals[t.action] += Math.round(Number(value)*100)
+      counts[t.action]++
+    }
+    const money = cents => (cents/100).toLocaleString('en-US',{
+      style:'currency',currency:'USD',minimumFractionDigits:0
+    })
+    const net = totals.Buy-totals.Sale
+    const dates = list.map(t=>t.date).sort()
+    const span = dates[0]===dates.at(-1)?fmt(dates[0]):fmt(dates[0])+' – '+fmt(dates.at(-1))
+    add(box,'small',list.length+' sampled trades · '+span)
+    if (missing) add(box,'small',missing+' without a reported dollar value excluded from totals.')
+    if (missing < list.length) {
+      const direction = net>0?'Net buying':net<0?'Net selling':'Balanced'
+      const label = direction+' · '+money(Math.abs(net))
+      add(box.querySelector('summary'),'span','Sample · '+label,'flow '+(net>0?'gain':net<0?'loss':''))
+      const cells = grid(box)
+      tile(cells,'Purchases ('+counts.Buy+')',money(totals.Buy))
+      tile(cells,'Sales ('+counts.Sale+')',money(totals.Sale))
+      tile(cells,direction,money(Math.abs(net)))
+    }
+    let rows = box
+    for (const [i,t] of list.entries()) {
+      if (i===10) rows = panel(box,'Show '+(list.length-10)+' more trades')
+      const row = add(rows,'div','','filing')
       const who = add(row,'div',t.symbol+' · '+t.name)
       add(who,'small',t.role+' · '+fmt(t.date))
       const action = add(row,'div',t.action+' · $'+t.value,t.action==='Buy'?'gain':'loss')
